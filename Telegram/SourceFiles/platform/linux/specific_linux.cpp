@@ -18,6 +18,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/launcher.h"
 #include "core/sandbox.h"
 #include "core/application.h"
+#include "story/story_mode.h"
 #include "core/update_checker.h"
 #include "core/version.h"
 #include "data/data_location.h"
@@ -726,6 +727,10 @@ namespace Platform {
 
 void start() {
 	QGuiApplication::setDesktopFileName([&] {
+		if (Story::Enabled()) {
+			return Story::AppId();
+		}
+
 		if (KSandbox::isFlatpak()) {
 			return qEnvironmentVariable("FLATPAK_ID");
 		}

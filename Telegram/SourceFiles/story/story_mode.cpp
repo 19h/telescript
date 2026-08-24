@@ -28,4 +28,8 @@ QString ProgressPath() {
 	return cWorkingDir() + u"story/progress.json"_q;
 }
 
+QString AppId() {
+	return u"org.telescript.story"_q;
+}
+
 } // namespace Story

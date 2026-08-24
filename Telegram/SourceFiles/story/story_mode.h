@@ -18,4 +18,10 @@ namespace Story {
 [[nodiscard]] QString ScriptPath();
 [[nodiscard]] QString ProgressPath();
 
+// The story frame is not the messenger and must not claim its application
+// id: a desktop session keys window grouping, the task bar entry and the
+// D-Bus activation name off this, so sharing it with an installed Telegram
+// makes the two look like one application.
+[[nodiscard]] QString AppId();
+
 } // namespace Story
