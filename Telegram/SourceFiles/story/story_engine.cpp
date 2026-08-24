@@ -9,6 +9,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "base/crc32hash.h"
 #include "base/unixtime.h"
+#include "core/application.h"
 #include "data/data_changes.h"
 #include "data/data_chat.h"
 #include "data/data_peer.h"
@@ -24,6 +25,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_session.h"
 #include "story/story_mode.h"
 #include "story/story_verify.h"
+#include "window/notifications_manager.h"
 
 #include <QtCore/QDateTime>
 #include <QtCore/QDir>
@@ -172,6 +174,23 @@ void Engine::restart() {
 
 void Engine::seed() {
 	const auto owner = &_session->data();
+
+	// Default notify settings normally arrive from the server, and
+	// NotifySettings::isMuted() answers "muted" until they do. This has to
+	// happen before the histories exist, because each one takes its muted
+	// flag when it is created: otherwise every chat draws a grey unread
+	// badge, notifies nothing, and starts the mute hook already muted.
+	auto &notify = owner->notifySettings();
+	for (const auto type : {
+		Data::DefaultNotify::User,
+		Data::DefaultNotify::Group,
+		Data::DefaultNotify::Broadcast,
+	}) {
+		if (notify.isMuted(type)) {
+			notify.defaultUpdate(type, Data::MuteValue{ .unmute = true });
+		}
+	}
+
 	for (const auto &character : _pack.characters) {
 		if (character.id == _pack.playerId) {
 			continue;
@@ -230,6 +249,16 @@ void Engine::seed() {
 		// A story history is complete by construction, so the message list
 		// must never ask a server for anything older than the first node.
 		history->markLoadedAtTop();
+
+		// History::newItemAdded only counts an unread message when the
+		// count is already known; otherwise it asks the server for a dialog
+		// entry that will never arrive, and no badge ever appears.
+		history->setUnreadCount(0);
+
+		// Per peer settings win over the defaults, which keep reverting to
+		// "unknown" here because the request that would confirm them has no
+		// server to answer it, and unknown reads as muted.
+		notify.update(history->peer, Data::MuteValue{ .unmute = true });
 
 		_chats.emplace(chat.id, ChatState{ .history = history });
 	}
@@ -725,16 +754,27 @@ void Engine::restoreDelivered() {
 	}
 	for (const auto &[chatId, id] : last) {
 		if (const auto state = chatState(chatId)) {
-			state->history->setInboxReadTill(id);
 			state->nextId = MsgId(id.bare + 1);
+
+			// Read till what the player had actually read, so a message
+			// that arrived while they were elsewhere is still unread after
+			// a restart. History::setInboxReadTill only ever moves forward.
+			const auto i = _readTill.find(chatId);
+			if (i != _readTill.end() && i->second) {
+				state->history->setInboxReadTill(i->second);
+			}
 		}
 	}
 	for (const auto &delivered : _delivered) {
 		injectDelivered(delivered, NewMessageType::Unread);
 	}
+
+	// The unread counters are right by now, because each restored message
+	// went through newItemAdded. The notifications it scheduled are not
+	// wanted: none of this just happened.
 	for (const auto &[chatId, id] : last) {
 		if (const auto state = chatState(chatId)) {
-			state->history->inboxRead(id, 0);
+			Core::App().notifications().clearFromHistory(state->history);
 		}
 	}
 	_restoring = false;
@@ -960,6 +1000,11 @@ void Engine::loadSave() {
 	for (const auto &entry : root.value(u"used"_q).toArray()) {
 		_usedChoices.emplace(entry.toString());
 	}
+	const auto chats = root.value(u"chats"_q).toObject();
+	for (auto i = chats.begin(); i != chats.end(); ++i) {
+		const auto till = i.value().toObject().value(u"read_till"_q);
+		_readTill[i.key()] = MsgId(int64(till.toDouble()));
+	}
 	for (const auto &entry : root.value(u"flows"_q).toArray()) {
 		const auto object = entry.toObject();
 		const auto chapterId = object.value(u"chapter"_q).toString();
@@ -1023,7 +1068,19 @@ void Engine::saveNow() {
 		used.append(id);
 	}
 
+	auto chats = QJsonObject();
+	for (const auto &[chatId, state] : _chats) {
+		const auto till = state.history->inboxReadTillId();
+		if (!till) {
+			continue;
+		}
+		auto object = QJsonObject();
+		object.insert(u"read_till"_q, double(till.bare));
+		chats.insert(chatId, object);
+	}
+
 	auto root = QJsonObject();
+	root.insert(u"chats"_q, chats);
 	root.insert(u"pack"_q, _pack.id);
 	root.insert(u"schema"_q, _pack.schema);
 	root.insert(u"vars"_q, _state.save());

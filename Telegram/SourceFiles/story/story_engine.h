@@ -148,6 +148,7 @@ private:
 	crl::time _startedAt = 0;
 
 	QString _openChat;
+	base::flat_map<QString, MsgId> _readTill;
 	base::flat_map<QString, bool> _muted;
 	base::flat_map<QString, bool> _archived;
 
