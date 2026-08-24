@@ -7,7 +7,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #pragma once
 
-#include "story/story_script.h"
+#include "story/story_pack.h"
 #include "ui/rp_widget.h"
 
 namespace Ui {

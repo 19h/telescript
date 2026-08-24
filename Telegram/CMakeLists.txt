@@ -1928,10 +1928,17 @@ PRIVATE
     story/story_choice_bar.h
     story/story_engine.cpp
     story/story_engine.h
+    story/story_expr.cpp
+    story/story_expr.h
     story/story_mode.cpp
     story/story_mode.h
-    story/story_script.cpp
-    story/story_script.h
+    story/story_pack.cpp
+    story/story_pack.h
+    story/story_state.cpp
+    story/story_state.h
+    story/story_verify.cpp
+    story/story_verify.h
+    story/story_value.h
 
     support/support_autocomplete.cpp
     support/support_autocomplete.h

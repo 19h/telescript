@@ -1,0 +1,88 @@
+{
+	"id": "audit",
+	"enter": {
+		"main": "group_open"
+	},
+	"nodes": [
+		{
+			"id": "group_open",
+			"kind": "sys",
+			"chat": "nightshift",
+			"sys": "add",
+			"who": "mira",
+			"by": "ops",
+			"next": "ines_line"
+		},
+		{
+			"id": "ines_line",
+			"kind": "say",
+			"chat": "nightshift",
+			"from": "ops",
+			"text": "east stairwell, 3:41. whose badge.",
+			"delay": 2000,
+			"typing": 1400,
+			"next": "group_ask"
+		},
+		{
+			"id": "group_ask",
+			"kind": "choose",
+			"chat": "nightshift",
+			"timeout": 180000,
+			"on_timeout": "group_silence",
+			"choices": [
+				{
+					"id": "g_own",
+					"text": "Mine. I can explain it.",
+					"goto": "own_it"
+				},
+				{
+					"id": "g_deflect",
+					"text": "Check the reader clock before the badge.",
+					"goto": "deflect"
+				},
+				{
+					"id": "g_already",
+					"text": "Mira already walked you through it.",
+					"goto": "already",
+					"if": "told_ines == true"
+				}
+			]
+		},
+		{
+			"id": "own_it",
+			"kind": "say",
+			"chat": "nightshift",
+			"from": "dev",
+			"text": "took you long enough.",
+			"delay": 1600,
+			"next": null
+		},
+		{
+			"id": "deflect",
+			"kind": "say",
+			"chat": "nightshift",
+			"from": "ops",
+			"text": "the clock drifted eleven minutes last week. fine. we start there.",
+			"delay": 2400,
+			"next": null
+		},
+		{
+			"id": "already",
+			"kind": "say",
+			"chat": "nightshift",
+			"from": "ops",
+			"text": "she did. that's why you're still on the schedule.",
+			"delay": 1800,
+			"next": null
+		},
+		{
+			"id": "group_silence",
+			"kind": "say",
+			"chat": "nightshift",
+			"from": "ops",
+			"text": "no answer. noted.",
+			"delay": 1000,
+			"next": null
+		}
+	]
+}

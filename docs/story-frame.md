@@ -5,59 +5,47 @@ phone-story game: the chat list, the message bubbles and the window chrome
 stay, and everything that lets a player *act as a messenger user* goes away.
 The player never types — they pick one of the replies the script offers.
 
-## Where the story lives
+Progress is written to `<working dir>/story/progress.json` after every beat.
 
-`Story::ScriptPath()` reads `<working dir>/story/story.json` when it exists
-and falls back to the bundled `:/gui/story/story.json`
-(`Telegram/Resources/story/story.json`). Progress is written to
-`<working dir>/story/progress.json` after every node.
+## Pack format
 
-## Script format
+The runtime implements `STORY_MARKUP.md` and `STORY_PACK.md`. A story is a
+manifest plus chapter files:
 
-```json
-{
-    "start": "open",
-    "characters": [
-        { "id": "mira", "name": "Mira" }
-    ],
-    "chats": [
-        { "id": "mira", "with": "mira" },
-        { "id": "nightshift", "title": "night shift", "members": ["dev"] }
-    ],
-    "nodes": [
-        {
-            "id": "open",
-            "chat": "mira",
-            "from": "mira",
-            "text": "you still up?",
-            "delay": 600,
-            "next": "ask"
-        },
-        {
-            "id": "ask",
-            "chat": "mira",
-            "choices": [
-                { "text": "barely", "goto": "n3" },
-                { "text": "who is this", "goto": "n7" }
-            ]
-        }
-    ]
-}
+```
+story/
+  pack.json            # identity, cast, chats, state schema, chapters, hooks
+  chapters/open.json   # enter ports, exit ports, nodes
+  chapters/audit.json
 ```
 
-- `characters` become local `UserData` peers; `name` is what the bubbles show.
-- A chat is a private one when it names a character in `with`, and a group
-  when it lists `members`. Group `title` is the chat name.
-- A node with `from` is an incoming message from that character; a node
-  without `from` is sent by the player themselves.
-- `delay` is how long the chat shows that character typing before the message
-  lands, in milliseconds. It defaults to 900.
-- `next` continues the story; `choices` stops and waits for the player. A node
-  cannot have both. A node may carry `text` *and* `choices` — the text lands
-  first, then the picker opens.
-- Every `id`, `chat`, `from`, `next` and `goto` is resolved when the script
-  loads. A dangling reference is a load error, and the error text is shown in
-  place of the reply picker instead of failing silently.
+`Story::ScriptPath()` prefers `<working dir>/story/pack.json` and falls back
+to the bundled `:/gui/story/pack.json`, so a story can be swapped without
+rebuilding. A single document with `nodes` inline still loads: it becomes one
+implicit chapter named `main`, with an enter port per entry of `start`.
+
+- **Identity and state are global**, play graphs are local. Node ids are
+  unique per chapter, and a jump into another chapter goes through a named
+  exit port, never a raw node id.
+- **`start` is a list.** Each entry is an independent flow, and that is the
+  whole concurrency model: a `choose` blocks only its own flow, so two chats
+  can be mid-conversation at once. `{ "fork": [...] }` starts more flows,
+  `stop` ends one.
+- **Node kinds**: `say`, `choose`, `typing`, `wait`, `set`, `goto`, `fork`,
+  `stop`, `sys`, `presence`, `call`, `notify`, `history`.
+- **Variables** are declared in the manifest `state` block with a type,
+  default, optional `enum` and `min`/`max`. Nodes and choices carry `if` and
+  `set`; `"+1"` and `{ "add": 1 }` adjust numbers and clamp to the range.
+- **Silence is a feature**: `timeout` plus `on_timeout` on a `choose`, and
+  `offer: "on_open"` to hold the chips back until the player opens that chat.
+- **Hooks** map an engine event to a chapter and enter port, and fork a new
+  flow when it fires: `open`, `mute`, `unmute`, `archive`, `unarchive`,
+  `timeout`.
+
+Every pack is verified when it loads. Errors refuse to play and are shown in
+place of the reply picker; warnings go to the log. The codes follow
+`STORY_PACK.md` section 8 — `E_NODE_REF`, `E_VAR_UNDECL`, `E_TIMEOUT`,
+`E_LINK_ENTER`, `W_DEAD`, `W_CLAMP` and the rest.
 
 ## How it plays
 
@@ -73,9 +61,12 @@ owns the script. Nothing in it talks to a server:
   counters, the date dividers and the read marks all behave normally — an
   id above `ServerMaxMsgId` would instead trip the asserts in
   `SparseIdsList::addNew` and `Histories::readInboxTill`.
-- Progress is a list of visited node ids plus the choice taken at each. On
-  start the engine replays that list with `NewMessageType::Existing` (so a
-  restart neither re-notifies nor re-counts as unread) and then resumes.
+- The save holds **delivered payloads**, not a trail of visited nodes, so a
+  resumed run never executes an old node again. Only
+  `NewMessageType::Unread` reaches `History::newItemAdded`, and only that
+  indexes an item for the chat section's message list; the histories are
+  marked read up to the last restored id first, so restoring notifies
+  nothing and inflates no counter.
 
 `Story::ChoiceBar` replaces the composer in `HistoryView::ChatWidget`: it owns
 the bottom strip, and `ComposeControls` is constructed but permanently hidden.
@@ -121,7 +112,10 @@ Stage 2 — the rest of the gating, not done yet: the message context menu, the
 top bar's call/search/menu actions, the peer menu, forwarding, sharing,
 stickers and inline bots, settings sections that only describe an account.
 
-Stage 3 — remove the folders, the archive and chat filters.
+Stage 3 — remove chat folders. **Not** mute, archive, pin or leave:
+`MESSENGER_FRAME.md` wants those always available, because they are the verbs
+a pack hooks. The engine already emits `mute` / `unmute` / `archive` /
+`unarchive` / `open` and forks the flow a pack binds to them.
 
 Stage 4 — delete what stage 1-3 made unreachable, module by module, and with
 it every call to `Story::Enabled()`: `calls/`, `payments/`, `passport/`,

@@ -1,0 +1,40 @@
+{
+	"schema": 1,
+	"id": "nightshift-audit",
+	"title": "Night shift",
+	"clock": { "mode": "realtime", "start": "2026-03-14T03:41:00" },
+	"player": { "id": "you", "name": "You" },
+	"characters": [
+		{ "id": "you", "name": "You" },
+		{ "id": "mira", "name": "Mira", "short": "M" },
+		{ "id": "dev", "name": "Kel" },
+		{ "id": "ops", "name": "Ines" }
+	],
+	"chats": [
+		{ "id": "mira", "kind": "dm", "with": "mira" },
+		{
+			"id": "nightshift",
+			"kind": "group",
+			"title": "night shift",
+			"members": ["you", "dev", "ops"]
+		}
+	],
+	"state": {
+		"badge_story": {
+			"type": "string",
+			"enum": [null, "cloned", "lied", "quiet"],
+			"default": null,
+			"description": "what you told Mira about the 3:41 badge read"
+		},
+		"trust_mira": { "type": "number", "default": 0, "min": 0, "max": 10 },
+		"told_ines": { "type": "boolean", "default": false }
+	},
+	"chapters": [
+		{ "id": "open", "file": "chapters/open.json", "title": "03:41" },
+		{ "id": "audit", "file": "chapters/audit.json", "title": "Audit" }
+	],
+	"start": { "chapter": "open", "enter": "main" },
+	"hooks": {
+		"mute:mira": { "chapter": "open", "enter": "on_mute" }
+	}
+}

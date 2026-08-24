@@ -3044,13 +3044,21 @@ void ChatWidget::setupChoiceBar() {
 
 	_choiceBar->chosen(
 	) | rpl::on_next([=](int index) {
-		session().story().choose(index);
+		if (_history) {
+			session().story().choose(_history, index);
+		}
 	}, lifetime());
 
 	session().story().changes(
 	) | rpl::on_next([=] {
 		refreshChoiceBar();
 	}, lifetime());
+
+	// Opening a chat is a hook the pack may listen for, and it is what
+	// releases chips offered with "offer": "on_open".
+	if (_history) {
+		session().story().hookChat(u"open"_q, _history);
+	}
 
 	// Subscribed after the first fill so that the picker cannot ask for a
 	// geometry pass while the section is still being constructed.
@@ -3065,13 +3073,18 @@ void ChatWidget::refreshChoiceBar() {
 	if (!_choiceBar) {
 		return;
 	}
-	const auto &story = session().story();
+	auto &story = session().story();
 	if (!story.loaded()) {
 		_choiceBar->showWaiting(story.error());
-	} else if (story.waiting() == _history) {
-		_choiceBar->showChoices(story.choices());
-	} else {
+		return;
+	}
+	auto choices = _history
+		? story.choicesFor(_history)
+		: std::vector<Story::Choice>();
+	if (choices.empty()) {
 		_choiceBar->showWaiting(QString());
+	} else {
+		_choiceBar->showChoices(choices);
 	}
 }
 

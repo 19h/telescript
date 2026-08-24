@@ -10,7 +10,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/flat_map.h"
 #include "base/timer.h"
 #include "data/data_msg_id.h"
-#include "story/story_script.h"
+#include "story/story_pack.h"
+#include "story/story_state.h"
 
 class History;
 
@@ -22,85 +23,139 @@ class Session;
 
 namespace Story {
 
-// The player's own account. The story frame never logs in, so the session is
-// created from this synthesized self user instead of from a server answer.
+// The player's own account. The story frame never logs in, so the session
+// is created from this synthesized self user instead of from a server
+// answer.
 [[nodiscard]] MTPUser SelfUser();
 
-// Plays one script into the session's own histories. Nothing here talks to a
-// server: every message is built locally and handed to History::addNewMessage
-// with a sequential id, so the whole chat list, the bubbles, the unread
-// counters and the date dividers are the product's own.
+// One message the story has already put into a chat. History is replayed
+// from these payloads, never by running old nodes again.
+struct Delivered {
+	QString chat;
+	QString from;
+	QString text;
+	MsgId id = 0;
+	TimeId date = 0;
+	bool out = false;
+	bool service = false;
+};
+
+// Plays a pack into the session's own histories. Nothing here talks to a
+// server: every message is built locally and handed to
+// History::addNewMessage with a sequential id, so the chat list, the
+// bubbles, the unread counters and the date dividers are the product's own.
 class Engine final {
 public:
 	explicit Engine(not_null<Main::Session*> session);
 	~Engine();
 
 	void start();
+	void restart();
 
 	[[nodiscard]] bool loaded() const;
 	[[nodiscard]] const QString &error() const;
 
-	// The one chat that is waiting for the player right now, and the replies
-	// it offers. Null and empty while the story is talking or finished.
-	[[nodiscard]] History *waiting() const;
-	[[nodiscard]] const std::vector<Choice> &choices() const;
+	// The replies a chat offers right now. Empty while the story is
+	// talking, has nothing to ask in that chat, or is finished.
+	[[nodiscard]] std::vector<Choice> choicesFor(
+		not_null<History*> history) const;
+	void choose(not_null<History*> history, int index);
+
 	[[nodiscard]] rpl::producer<> changes() const;
 
-	void choose(int index);
-	void restart();
+	// Engine to pack, from STORY_MARKUP.md section 8. |target| is a chat
+	// id for chat events, a node id for timeouts, empty for app events.
+	void hook(const QString &event, const QString &target = QString());
+	void hookChat(const QString &event, not_null<History*> history);
+
+	[[nodiscard]] QString chatIdFor(not_null<History*> history) const;
 
 private:
-	struct Step {
-		QString node;
-		int choice = -1;
-	};
 	struct ChatState {
 		not_null<History*> history;
 		MsgId nextId = 1;
 	};
+	struct Pending {
+		int flow = 0;
+		QString chapter;
+		QString node;
+		std::vector<Choice> choices;
+		bool offered = false;
+		crl::time deadline = 0;
+	};
+	struct Flow {
+		int id = 0;
+		QString chapter;
+		QString node;
+		QString waitHook;
+		bool blocked = false;
+		std::unique_ptr<base::Timer> timer;
+	};
 
 	void seed();
-	void play(const QString &nodeId);
-	void replay();
-	void wait(const Node &node);
-	void finish();
-	void continueTo(const QString &nodeId);
-	void injectText(const Node &node, NewMessageType type);
-	void injectChoice(
-		const Node &node,
-		const Choice &choice,
-		NewMessageType type);
-	void injectMessage(
-		not_null<ChatState*> state,
-		PeerId from,
-		bool outgoing,
-		const QString &text,
-		NewMessageType type);
-	void showTyping(const Node &node);
+	void setupHooks();
+	void restoreDelivered();
 
+	[[nodiscard]] Chapter *chapter(const QString &id);
 	[[nodiscard]] ChatState *chatState(const QString &id);
 	[[nodiscard]] PeerId characterPeerId(const QString &id) const;
 
-	void loadProgress();
-	void saveProgress();
+	[[nodiscard]] Flow *flowById(int id);
+	int pushFlow(const PortTarget &port);
+	void enterPort(const PortTarget &port, int reuseFlow);
+	void scheduleFlow(int id, crl::time delay);
+	void runFlow(int id);
+	void killFlow(int id);
+	void follow(int flow, const Target &target);
+	[[nodiscard]] Target resolveNext(const Node &node) const;
+
+	void execute(int flow, const Node &node);
+	void deliver(
+		const Node &node,
+		const QString &from,
+		const QString &text,
+		bool service);
+	void injectDelivered(const Delivered &delivered, NewMessageType type);
+	void showTyping(const QString &chatId, const QString &from);
+
+	void offer(int flow, const Node &node);
+	void offerNow(const QString &chatId);
+	void checkTimeouts();
+	void applySet(const std::vector<Assignment> &set, const QString &where);
+
+	[[nodiscard]] TimeId storyTime() const;
+
+	void loadSave();
+	void saveNow();
 
 	const not_null<Main::Session*> _session;
 
-	Script _script;
+	Pack _pack;
 	QString _error;
+	base::flat_map<QString, std::shared_ptr<Chapter>> _chapters;
 
+	State _state;
 	base::flat_map<QString, ChatState> _chats;
 	base::flat_map<QString, PeerId> _characters;
+	base::flat_map<QString, Pending> _pending;
+	base::flat_set<QString> _usedChoices;
 
-	std::vector<Step> _progress;
-	QString _waitingNode;
-	History *_waiting = nullptr;
-	std::vector<Choice> _choices;
+	std::vector<std::unique_ptr<Flow>> _flows;
+	int _flowAutoId = 0;
 
-	QString _pending;
-	base::Timer _timer;
+	std::vector<Delivered> _delivered;
+	TimeId _clockStart = 0;
+	crl::time _startedAt = 0;
 
+	QString _openChat;
+	base::flat_map<QString, bool> _muted;
+	base::flat_map<QString, bool> _archived;
+
+	base::Timer _timeouts;
 	rpl::event_stream<> _changes;
+	rpl::lifetime _lifetime;
+	bool _restoring = false;
+	bool _loaded = false;
 
 };
 

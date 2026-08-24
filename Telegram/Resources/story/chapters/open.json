@@ -1,0 +1,107 @@
+{
+	"id": "open",
+	"enter": {
+		"main": "open",
+		"on_mute": "mira_muted"
+	},
+	"exit": {
+		"to_audit": { "chapter": "audit", "enter": "main" }
+	},
+	"nodes": [
+		{
+			"id": "open",
+			"kind": "say",
+			"chat": "mira",
+			"from": "mira",
+			"text": "you still up?",
+			"delay": 600,
+			"typing": 900,
+			"next": "open2"
+		},
+		{
+			"id": "open2",
+			"kind": "say",
+			"chat": "mira",
+			"from": "mira",
+			"text": "the badge reader in the east stairwell logged you at 3:41. you were with me at 3:41.",
+			"delay": 2200,
+			"typing": 1600,
+			"next": "ask"
+		},
+		{
+			"id": "ask",
+			"kind": "choose",
+			"chat": "mira",
+			"offer": "on_open",
+			"timeout": 180000,
+			"on_timeout": "left_on_read",
+			"choices": [
+				{
+					"id": "c_cloned",
+					"text": "Someone cloned my badge.",
+					"goto": "cloned",
+					"set": { "badge_story": "cloned" }
+				},
+				{
+					"id": "c_lied",
+					"text": "I went back for my jacket. Alone.",
+					"goto": "lied",
+					"if": "badge_story == null"
+				},
+				{
+					"id": "c_quiet",
+					"text": "Don't put that in writing.",
+					"goto": "quiet",
+					"set": { "badge_story": "quiet" }
+				}
+			]
+		},
+		{
+			"id": "lied",
+			"kind": "say",
+			"chat": "mira",
+			"from": "mira",
+			"text": "you left your jacket on my chair. it's still here.",
+			"delay": 1800,
+			"set": { "badge_story": "lied", "trust_mira": "-1" },
+			"next": "ask"
+		},
+		{
+			"id": "cloned",
+			"kind": "say",
+			"chat": "mira",
+			"from": "mira",
+			"text": "then we tell Ines before the audit does.",
+			"delay": 1400,
+			"set": { "trust_mira": "+1", "told_ines": true },
+			"next": { "fork": [{ "exit": "to_audit" }] }
+		},
+		{
+			"id": "quiet",
+			"kind": "say",
+			"chat": "mira",
+			"from": "mira",
+			"text": "too late. Ines already pulled the log.",
+			"delay": 1500,
+			"next": { "fork": [{ "exit": "to_audit" }] }
+		},
+		{
+			"id": "left_on_read",
+			"kind": "say",
+			"chat": "mira",
+			"from": "mira",
+			"text": "ok. I'll see you on the floor.",
+			"delay": 4000,
+			"next": { "fork": [{ "exit": "to_audit" }] }
+		},
+		{
+			"id": "mira_muted",
+			"kind": "say",
+			"chat": "mira",
+			"from": "mira",
+			"text": "muting me doesn't unlog the door.",
+			"delay": 2000,
+			"next": null
+		}
+	]
+}

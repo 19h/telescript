@@ -18,10 +18,12 @@ bool Enabled() {
 }
 
 QString ScriptPath() {
-	const auto custom = cWorkingDir() + u"story/story.json"_q;
+	// A pack next to the data folder wins, so a story can be swapped
+	// without rebuilding. Otherwise the bundled one plays.
+	const auto custom = cWorkingDir() + u"story/pack.json"_q;
 	return QFile::exists(custom)
 		? custom
-		: u":/gui/story/story.json"_q;
+		: u":/gui/story/pack.json"_q;
 }
 
 QString ProgressPath() {

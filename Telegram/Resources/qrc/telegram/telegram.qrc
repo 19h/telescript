@@ -1,6 +1,8 @@
 <RCC>
   <qresource prefix="/gui">
-    <file alias="story/story.json">../../story/story.json</file>
+    <file alias="story/pack.json">../../story/pack.json</file>
+    <file alias="story/chapters/open.json">../../story/chapters/open.json</file>
+    <file alias="story/chapters/audit.json">../../story/chapters/audit.json</file>
     <file alias="art/background.tgv">../../art/background.tgv</file>
     <file alias="art/bg_thumbnail.png">../../art/bg_thumbnail.png</file>
     <file alias="art/bg_initial.jpg">../../art/bg_initial.jpg</file>
