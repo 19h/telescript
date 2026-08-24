@@ -925,7 +925,9 @@ bool ChatFilters::loaded() const {
 }
 
 bool ChatFilters::has() const {
-	return !Story::Enabled() && (_list.size() > 1);
+	// Qualified: inside namespace Data the unqualified name would find
+	// Data::Story, the Telegram stories entry, instead of the story frame.
+	return !::Story::Enabled() && (_list.size() > 1);
 }
 
 rpl::producer<> ChatFilters::changed() const {

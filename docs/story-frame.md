@@ -80,9 +80,32 @@ owns the script. Nothing in it talks to a server:
 `Story::ChoiceBar` replaces the composer in `HistoryView::ChatWidget`: it owns
 the bottom strip, and `ComposeControls` is constructed but permanently hidden.
 
+## Building and running it
+
+The `centos_env` Docker image is not needed on a distro that packages Qt 6:
+`DESKTOP_APP_USE_PACKAGED` turns itself on when `../Libraries` is absent. Four
+dependencies are unpackaged on Ubuntu 26.04 and are built into one prefix —
+`ada`, `rnnoise`, `tde2e` (`-DTD_E2E_ONLY=ON`) and `tg_owt`
+(`-DTG_OWT_USE_PIPEWIRE=OFF`, because system pipewire has moved the SPA pod
+API since that commit). `qt6-image-formats-plugins` is not optional: without
+the WebP plugin the emoji sprite sheets fail to load and the app aborts on
+`Expects(index < _sprites.size())` before the first window.
+
+Configure with the compilers named explicitly — a clang on `PATH` newer than
+the project will reject tg_owt — and point `QSB_EXECUTABLE` at the shader
+baker, whose Debian multiarch location the hints in
+`Telegram/cmake/qrhi_shaders.cmake` do not cover.
+
+The app runs headless under `Xvfb` with `QT_QPA_PLATFORM=xcb` and a
+`TelegramForcePortable` folder beside the binary, which is also where the
+story script and the saved progress land.
+
+The project targets Qt 6.11; on an older Qt the 6.11-only APIs used by
+`lib_ui` need version guards.
+
 ## Strip status
 
-Stage 1 — the frame (done):
+Stage 1 — the frame (done, and verified running):
 
 - reply picker instead of the message field, in the new chat section;
 - a local session with no login: `Account::startMtp` creates one from

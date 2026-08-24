@@ -459,6 +459,12 @@ void Account::startMtp(std::unique_ptr<MTP::Config> config) {
 		checkForUpdates(message) || checkForNewSession(message);
 	});
 	_mtp->setGlobalFailHandler([=](const MTP::Error &, const MTP::Response &) {
+		if (Story::Enabled()) {
+			// The story frame never registers an auth key, so every request
+			// fails with AUTH_KEY_UNREGISTERED. Logging out here would
+			// destroy the local session and drop the window back to intro.
+			return;
+		}
 		if (const auto session = maybeSession()) {
 			crl::on_main(session, [=] { logOut(); });
 		}
