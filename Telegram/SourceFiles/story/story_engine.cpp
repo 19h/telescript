@@ -15,6 +15,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_send_action.h"
 #include "data/data_session.h"
 #include "data/data_user.h"
+#include "dialogs/dialogs_main_list.h"
 #include "history/history.h"
 #include "history/history_item.h"
 #include "logs.h"
@@ -184,8 +185,16 @@ void Engine::seed() {
 		// for a dialog entry on the first injected message.
 		history->clearFolder();
 
+		// A story history is complete by construction, so the message list
+		// must never ask a server for anything older than the first node.
+		history->markLoadedAtTop();
+
 		_chats.emplace(chat.id, ChatState{ .history = history });
 	}
+
+	// Otherwise the chat list sits on "Loading..." forever, waiting for a
+	// dialogs slice that no one is going to send.
+	owner->chatsList()->setLoaded();
 }
 
 Engine::ChatState *Engine::chatState(const QString &id) {
@@ -219,19 +228,49 @@ void Engine::play(const QString &nodeId) {
 }
 
 void Engine::replay() {
+	// A resumed run must add its messages through the same path a live one
+	// uses, because only NewMessageType::Unread reaches newItemAdded, and
+	// only that indexes the item for the chat section's message list.
+	// NewMessageType::Last would instead mark the history as not loaded at
+	// the bottom and leave every message after the first out of the view.
+	// So the histories are marked read up to the last id the replay is about
+	// to produce: an item at or below that id shows no notification and
+	// bumps no unread counter.
+	auto counts = base::flat_map<QString, int>();
+	for (const auto &step : _progress) {
+		const auto node = _script.node(step.node);
+		if (!node) {
+			continue;
+		}
+		if (!node->text.isEmpty()) {
+			++counts[node->chat];
+		}
+		if (step.choice >= 0 && step.choice < int(node->choices.size())) {
+			++counts[node->chat];
+		}
+	}
+	for (const auto &[chatId, count] : counts) {
+		if (const auto state = chatState(chatId)) {
+			state->history->setInboxReadTill(MsgId(count));
+		}
+	}
+
 	for (const auto &step : _progress) {
 		const auto node = _script.node(step.node);
 		if (!node) {
 			continue;
 		} else if (!node->text.isEmpty()) {
-			injectText(*node, NewMessageType::Existing);
+			injectText(*node, NewMessageType::Unread);
 		}
 		const auto index = step.choice;
 		if (index >= 0 && index < int(node->choices.size())) {
-			injectChoice(
-				*node,
-				node->choices[index],
-				NewMessageType::Existing);
+			injectChoice(*node, node->choices[index], NewMessageType::Unread);
+		}
+	}
+
+	for (const auto &[chatId, count] : counts) {
+		if (const auto state = chatState(chatId)) {
+			state->history->inboxRead(MsgId(count), 0);
 		}
 	}
 	const auto &last = _progress.back();
