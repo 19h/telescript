@@ -37,6 +37,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "api/api_invite_links.h"
 #include "apiwrap.h"
 #include "storage/storage_account.h"
+#include "story/story_mode.h"
 #include "ui/unread_badge.h"
 #include "window/notifications_manager.h"
 
@@ -759,6 +760,9 @@ bool ChannelData::hiddenPreHistory() const {
 }
 
 bool ChannelData::canAddMembers() const {
+	if (Story::Enabled()) {
+		return false;
+	}
 	return isMonoforum()
 		? false
 		: isMegagroup()
@@ -790,13 +794,17 @@ bool ChannelData::canViewBanned() const {
 }
 
 bool ChannelData::canEditInformation() const {
+	if (Story::Enabled()) {
+		return false;
+	}
 	return isMegagroup()
 		? !amRestricted(Restriction::ChangeInfo)
 		: ((adminRights() & AdminRight::ChangeInfo) || amCreator());
 }
 
 bool ChannelData::canEditPermissions() const {
-	return isMegagroup()
+	return !Story::Enabled()
+		&& isMegagroup()
 		&& !isGigagroup()
 		&& ((adminRights() & AdminRight::BanUsers) || amCreator());
 }

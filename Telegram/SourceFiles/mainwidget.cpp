@@ -7,6 +7,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "mainwidget.h"
 
+#include "story/story_mode.h"
 #include "api/api_updates.h"
 #include "api/api_views.h"
 #include "data/components/scheduled_messages.h"
@@ -128,6 +129,10 @@ base::options::toggle OptionUseNewChatView({
 
 const char kForceComposeSearchOneColumn[] = "force-compose-search-one-column";
 const char kOptionUseNewChatView[] = "use-new-chat-view";
+
+bool UseNewChatView() {
+	return Story::Enabled() || OptionUseNewChatView.value();
+}
 
 enum StackItemType {
 	HistoryStackItem,
@@ -1476,7 +1481,7 @@ void MainWidget::showHistory(
 		_controller->window().activate();
 	}
 
-	if (peerId && OptionUseNewChatView.value()) {
+	if (peerId && UseNewChatView()) {
 		const auto history = session().data().history(peerId);
 		if (showAtMsgId == ShowAndStartBotMsgId) {
 			if (const auto user = history->peer->asUser()) {
@@ -2373,7 +2378,7 @@ bool MainWidget::showBackFromStack(const SectionShow &params) {
 	_stack.pop_back();
 	const auto currentHistoryPeer = _history->peer()
 		? _history->peer()
-		: OptionUseNewChatView.value()
+		: UseNewChatView()
 		? _controller->activeChatCurrent().peer()
 		: nullptr;
 	if (currentHistoryPeer) {

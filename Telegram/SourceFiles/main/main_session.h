@@ -53,6 +53,10 @@ class FaqSuggestions;
 class RecentSearches;
 } // namespace Settings
 
+namespace Story {
+class Engine;
+} // namespace Story
+
 namespace HistoryView::Reactions {
 class CachedIconFactory;
 } // namespace HistoryView::Reactions
@@ -161,6 +165,9 @@ public:
 	}
 	[[nodiscard]] Data::WelcomeMessages &welcomeMessages() const {
 		return *_welcomeMessages;
+	}
+	[[nodiscard]] Story::Engine &story() const {
+		return *_story;
 	}
 	[[nodiscard]] Data::EphemeralMessages &ephemeralMessages() const {
 		return *_ephemeralMessages;
@@ -332,6 +339,7 @@ private:
 	const std::unique_ptr<Data::GiftAuctions> _giftAuctions;
 	const std::unique_ptr<Data::ScheduledMessages> _scheduledMessages;
 	const std::unique_ptr<Data::WelcomeMessages> _welcomeMessages;
+	const std::unique_ptr<Story::Engine> _story;
 	const std::unique_ptr<Data::EphemeralMessages> _ephemeralMessages;
 	const std::unique_ptr<Data::SponsoredMessages> _sponsoredMessages;
 	const std::unique_ptr<Data::TopPeers> _topPeers;

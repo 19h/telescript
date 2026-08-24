@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "main/main_account.h"
 
+#include "story/story_engine.h"
+#include "story/story_mode.h"
 #include "base/platform/base_platform_info.h"
 #include "core/application.h"
 #include "storage/storage_account.h"
@@ -484,6 +486,12 @@ void Account::startMtp(std::unique_ptr<MTP::Config> config) {
 			_sessionUserId,
 			base::take(_sessionUserSerialized),
 			base::take(_sessionUserStreamVersion),
+			(_storedSessionSettings
+				? std::move(_storedSessionSettings)
+				: std::make_unique<SessionSettings>()));
+	} else if (Story::Enabled()) {
+		createSession(
+			Story::SelfUser(),
 			(_storedSessionSettings
 				? std::move(_storedSessionSettings)
 				: std::make_unique<SessionSettings>()));

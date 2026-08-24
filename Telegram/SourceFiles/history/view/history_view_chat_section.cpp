@@ -7,6 +7,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/view/history_view_chat_section.h"
 
+#include "story/story_choice_bar.h"
+#include "story/story_engine.h"
+#include "story/story_mode.h"
 #include "history/admin_log/history_admin_log_section.h"
 #include "history/view/controls/history_view_top_controls.h"
 #include "history/view/controls/history_view_bottom_controls.h"
@@ -844,6 +847,7 @@ ChatWidget::ChatWidget(
 
 	setupTopicViewer();
 	setupComposeControls();
+	setupChoiceBar();
 	setupSwipeReplyAndBack();
 
 	if (mode() != Mode::Sublist) {
@@ -3031,6 +3035,46 @@ void ChatWidget::reportSelectedMessages() {
 	}
 }
 
+void ChatWidget::setupChoiceBar() {
+	if (!Story::Enabled()) {
+		return;
+	}
+	_choiceBar = std::make_unique<Story::ChoiceBar>(this);
+	_choiceBar->show();
+
+	_choiceBar->chosen(
+	) | rpl::on_next([=](int index) {
+		session().story().choose(index);
+	}, lifetime());
+
+	session().story().changes(
+	) | rpl::on_next([=] {
+		refreshChoiceBar();
+	}, lifetime());
+
+	// Subscribed after the first fill so that the picker cannot ask for a
+	// geometry pass while the section is still being constructed.
+	refreshChoiceBar();
+	_choiceBar->heightValue(
+	) | rpl::skip(1) | rpl::on_next([=] {
+		updateControlsGeometry();
+	}, lifetime());
+}
+
+void ChatWidget::refreshChoiceBar() {
+	if (!_choiceBar) {
+		return;
+	}
+	const auto &story = session().story();
+	if (!story.loaded()) {
+		_choiceBar->showWaiting(story.error());
+	} else if (story.waiting() == _history) {
+		_choiceBar->showChoices(story.choices());
+	} else {
+		_choiceBar->showWaiting(QString());
+	}
+}
+
 void ChatWidget::updateControlsVisibility() {
 	const auto wasAtMax = _scroll
 		&& (_scroll->scrollTop() >= _scroll->scrollTopMax());
@@ -3041,6 +3085,15 @@ void ChatWidget::updateControlsVisibility() {
 			listScrollTo(_scroll->scrollTopMax());
 		}
 	});
+	if (_choiceBar) {
+		_bottom->hide();
+		_composeControls->hide();
+		if (_supportAutocomplete) {
+			_supportAutocomplete->hide();
+		}
+		updateControlsGeometry();
+		return;
+	}
 	_bottom->updateControlsVisibility();
 	const auto active = _bottom->isButtonActive();
 	const auto choosingTheme = isChoosingTheme();
@@ -4332,14 +4385,20 @@ void ChatWidget::updateControlsGeometry() {
 	const auto top = topControlsTop + _topControls->height();
 
 	auto bottom = height();
-	const auto bottomHeight = _bottom->contentHeight();
+	if (_choiceBar) {
+		_choiceBar->resizeToWidth(contentWidth);
+		const auto choiceHeight = _choiceBar->height();
+		_choiceBar->move(0, bottom - choiceHeight);
+		bottom -= choiceHeight;
+	}
+	const auto bottomHeight = _choiceBar ? 0 : _bottom->contentHeight();
 	if (bottomHeight > 0) {
 		_bottom->setGeometry(0, bottom - bottomHeight, width(), bottomHeight);
 		bottom -= bottomHeight;
 	}
 	if (isChoosingTheme()) {
 		bottom -= _chooseTheme->height();
-	} else {
+	} else if (!_choiceBar) {
 		const auto maxFieldHeight = computeMaxFieldHeightForKeyboard(
 			top,
 			bottom
@@ -5961,6 +6020,9 @@ void ChatWidget::clearSelected() {
 }
 
 void ChatWidget::setupDragArea() {
+	if (Story::Enabled()) {
+		return;
+	}
 	const auto filter = [=](const auto &d) {
 		if (!_history || _composeControls->isRecording()) {
 			return false;

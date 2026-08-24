@@ -1,0 +1,31 @@
+/*
+This file is part of Telegram Desktop,
+the official desktop application for the Telegram messaging service.
+
+For license and copyright information please follow this link:
+https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+*/
+using "ui/basic.style";
+using "ui/widgets/widgets.style";
+
+storyChoiceTextStyle: TextStyle(defaultTextStyle) {
+	font: font(15px);
+}
+storyChoicePadding: margins(14px, 9px, 14px, 10px);
+storyChoiceRadius: 14px;
+storyChoiceSkip: 6px;
+storyChoiceBarPadding: margins(10px, 10px, 10px, 12px);
+storyChoiceBarMaxWidth: 620px;
+storyChoiceBg: windowBgOver;
+storyChoiceFg: windowActiveTextFg;
+storyChoiceRipple: RippleAnimation(defaultRippleAnimation) {
+	color: windowBgRipple;
+}
+storyWaitingLabel: FlatLabel(defaultFlatLabel) {
+	textFg: windowSubTextFg;
+	align: align(center);
+	style: TextStyle(defaultTextStyle) {
+		font: font(13px);
+	}
+}
+storyWaitingPadding: margins(10px, 14px, 10px, 16px);

@@ -82,6 +82,7 @@ set(style_files
     window/window_main_menu.style
     editor/editor.style
     statistics/statistics.style
+    story/story.style
 )
 
 set(dependent_style_files

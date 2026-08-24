@@ -1923,6 +1923,16 @@ PRIVATE
     storage/storage_user_photos.h
     storage/streamed_file_downloader.cpp
     storage/streamed_file_downloader.h
+
+    story/story_choice_bar.cpp
+    story/story_choice_bar.h
+    story/story_engine.cpp
+    story/story_engine.h
+    story/story_mode.cpp
+    story/story_mode.h
+    story/story_script.cpp
+    story/story_script.h
+
     support/support_autocomplete.cpp
     support/support_autocomplete.h
     support/support_common.cpp

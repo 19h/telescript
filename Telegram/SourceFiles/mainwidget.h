@@ -101,6 +101,10 @@ class Changelogs;
 extern const char kForceComposeSearchOneColumn[];
 extern const char kOptionUseNewChatView[];
 
+// The story frame has only the new chat section: its bottom strip is the
+// reply picker, and the legacy HistoryWidget composer has no story mode.
+[[nodiscard]] bool UseNewChatView();
+
 class MainWidget final
 	: public Ui::RpWidget
 	, private Media::Player::FloatDelegate {

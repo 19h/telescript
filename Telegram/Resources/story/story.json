@@ -1,0 +1,93 @@
+{
+	"start": "open",
+	"characters": [
+		{ "id": "mira", "name": "Mira" },
+		{ "id": "dev", "name": "Kel" },
+		{ "id": "ops", "name": "Ines" }
+	],
+	"chats": [
+		{ "id": "mira", "with": "mira" },
+		{ "id": "nightshift", "title": "night shift", "members": ["dev", "ops"] }
+	],
+	"nodes": [
+		{
+			"id": "open",
+			"chat": "mira",
+			"from": "mira",
+			"text": "you still up?",
+			"delay": 600,
+			"next": "open2"
+		},
+		{
+			"id": "open2",
+			"chat": "mira",
+			"from": "mira",
+			"text": "the badge reader in the east stairwell logged you at 3:41. you were with me at 3:41.",
+			"delay": 2200,
+			"next": "ask"
+		},
+		{
+			"id": "ask",
+			"chat": "mira",
+			"choices": [
+				{ "text": "Someone cloned my badge.", "goto": "cloned" },
+				{ "text": "I went back for my jacket. Alone.", "goto": "lied" },
+				{ "text": "Don't put that in writing.", "goto": "quiet" }
+			]
+		},
+		{
+			"id": "cloned",
+			"chat": "mira",
+			"from": "mira",
+			"text": "then we tell Ines before the audit does.",
+			"delay": 1400,
+			"next": "group_open"
+		},
+		{
+			"id": "lied",
+			"chat": "mira",
+			"from": "mira",
+			"text": "you left your jacket on my chair. it's still here.",
+			"delay": 1800,
+			"next": "ask"
+		},
+		{
+			"id": "quiet",
+			"chat": "mira",
+			"from": "mira",
+			"text": "too late. Ines already pulled the log.",
+			"delay": 1500,
+			"next": "group_open"
+		},
+		{
+			"id": "group_open",
+			"chat": "nightshift",
+			"from": "ops",
+			"text": "east stairwell, 3:41. whose badge.",
+			"delay": 2000,
+			"next": "group_ask"
+		},
+		{
+			"id": "group_ask",
+			"chat": "nightshift",
+			"choices": [
+				{ "text": "Mine. I can explain it.", "goto": "own_it" },
+				{ "text": "Check the reader clock before the badge.", "goto": "deflect" }
+			]
+		},
+		{
+			"id": "own_it",
+			"chat": "nightshift",
+			"from": "dev",
+			"text": "took you long enough.",
+			"delay": 1600
+		},
+		{
+			"id": "deflect",
+			"chat": "nightshift",
+			"from": "ops",
+			"text": "the clock drifted eleven minutes last week. fine. we start there.",
+			"delay": 2400
+		}
+	]
+}

@@ -17,6 +17,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/notify/data_notify_settings.h"
 #include "history/history.h"
 #include "main/main_session.h"
+#include "story/story_mode.h"
 #include "apiwrap.h"
 #include "api/api_invite_links.h"
 
@@ -69,11 +70,14 @@ bool ChatData::allowsForwarding() const {
 }
 
 bool ChatData::canEditInformation() const {
-	return amIn() && !amRestricted(ChatRestriction::ChangeInfo);
+	return !Story::Enabled()
+		&& amIn()
+		&& !amRestricted(ChatRestriction::ChangeInfo);
 }
 
 bool ChatData::canEditPermissions() const {
-	return amIn()
+	return !Story::Enabled()
+		&& amIn()
 		&& (amCreator() || (adminRights() & ChatAdminRight::BanUsers));
 }
 
@@ -92,7 +96,9 @@ bool ChatData::canDeleteMessages() const {
 }
 
 bool ChatData::canAddMembers() const {
-	return amIn() && !amRestricted(ChatRestriction::AddParticipants);
+	return !Story::Enabled()
+		&& amIn()
+		&& !amRestricted(ChatRestriction::AddParticipants);
 }
 
 bool ChatData::canAddAdmins() const {

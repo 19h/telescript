@@ -52,6 +52,10 @@ namespace Profile {
 class BackButton;
 } // namespace Profile
 
+namespace Story {
+class ChoiceBar;
+} // namespace Story
+
 namespace InlineBots {
 class Result;
 } // namespace InlineBots
@@ -343,6 +347,8 @@ private:
 	void finishSending();
 
 	void setupComposeControls();
+	void setupChoiceBar();
+	void refreshChoiceBar();
 	void setupSwipeReplyAndBack();
 
 	void setupRoot();
@@ -571,6 +577,7 @@ private:
 	std::unique_ptr<SuggestOptionsBar> _suggestOptions;
 	std::unique_ptr<ComposeSearch> _composeSearch;
 	std::unique_ptr<HistoryView::BottomControls> _bottom;
+	std::unique_ptr<Story::ChoiceBar> _choiceBar;
 	std::unique_ptr<HistoryView::AboutView> _aboutView;
 	std::unique_ptr<EmptyPainter> _emptyPainter;
 	std::unique_ptr<SubsectionTabs> _subsectionTabs;

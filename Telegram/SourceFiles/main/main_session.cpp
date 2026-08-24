@@ -43,6 +43,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/components/sponsored_messages.h"
 #include "data/components/top_peers.h"
 #include "data/components/welcome_messages.h"
+#include "story/story_engine.h"
 #include "settings/settings_faq_suggestions.h"
 #include "settings/settings_recent_searches.h"
 #include "data/data_session.h"
@@ -122,6 +123,7 @@ Session::Session(
 , _giftAuctions(std::make_unique<Data::GiftAuctions>(this))
 , _scheduledMessages(std::make_unique<Data::ScheduledMessages>(this))
 , _welcomeMessages(std::make_unique<Data::WelcomeMessages>(this))
+, _story(std::make_unique<Story::Engine>(this))
 , _ephemeralMessages(std::make_unique<Data::EphemeralMessages>(this))
 , _sponsoredMessages(std::make_unique<Data::SponsoredMessages>(this))
 , _topPeers(std::make_unique<Data::TopPeers>(this, Data::TopPeerType::Chat))
@@ -175,6 +177,8 @@ Session::Session(
 , _fastButtonsBots(std::make_unique<Support::FastButtonsBots>(this))
 , _saveSettingsTimer([=] { saveSettings(); }) {
 	Expects(_settings != nullptr);
+
+	crl::on_main(this, [=] { _story->start(); });
 
 	_api->requestTermsUpdate();
 	_api->requestFullPeer(_user);

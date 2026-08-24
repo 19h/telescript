@@ -7,6 +7,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "settings/sections/settings_main.h"
 
+#include "story/story_mode.h"
 #include "settings/settings_common_session.h"
 
 #include "api/api_cloud_password.h"
@@ -395,7 +396,7 @@ void BuildSectionButtons(SectionBuilder &builder) {
 		.keywords = { u"themes"_q, u"appearance"_q, u"stickers"_q },
 	});
 
-	{ // Folders
+	if (!Story::Enabled()) { // Folders
 		const auto preload = [=] {
 			session->data().chatsFilters().requestSuggested();
 		};

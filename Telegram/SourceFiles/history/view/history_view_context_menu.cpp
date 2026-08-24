@@ -7,6 +7,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/view/history_view_context_menu.h"
 
+#include "story/story_mode.h"
 #include "api/api_attached_stickers.h"
 #include "api/api_editing.h"
 #include "api/api_global_privacy.h"
@@ -2138,9 +2139,38 @@ void FillContextMenuItems(
 	}
 }
 
+[[nodiscard]] base::unique_qptr<Ui::PopupMenu> FillStoryContextMenu(
+		not_null<ListWidget*> list,
+		const ContextMenuRequest &request) {
+	auto result = base::make_unique_q<Ui::PopupMenu>(
+		list,
+		st::popupMenuWithIcons);
+	if (request.overSelection) {
+		if (!list->getSelectedText().empty()) {
+			result->addAction(tr::lng_context_copy_selected(tr::now), [=] {
+				list->copySelectedText();
+			}, &st::menuIconCopy);
+		}
+	} else if (const auto view = request.view) {
+		if (!request.link && view->hasVisibleText()) {
+			const auto owner = &view->history()->owner();
+			const auto itemId = view->data()->fullId();
+			result->addAction(tr::lng_context_copy_text(tr::now), [=] {
+				if (const auto item = owner->message(itemId)) {
+					TextUtilities::SetClipboardText(HistoryItemText(item));
+				}
+			}, &st::menuIconCopy);
+		}
+	}
+	return result;
+}
+
 base::unique_qptr<Ui::PopupMenu> FillContextMenu(
 		not_null<ListWidget*> list,
 		const ContextMenuRequest &request) {
+	if (Story::Enabled()) {
+		return FillStoryContextMenu(list, request);
+	}
 	const auto link = request.link;
 	const auto item = request.item;
 	const auto itemId = item ? item->fullId() : FullMsgId();

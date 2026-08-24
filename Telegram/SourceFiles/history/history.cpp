@@ -2117,7 +2117,7 @@ std::optional<int> History::countStillUnreadLocal(MsgId readTillId) const {
 	if (isEmpty()) {
 		// The message index is only built for the main chat view when the
 		// new chat view is enabled; without it, fall back to a server sync.
-		return base::options::value<bool>(kOptionUseNewChatView)
+		return UseNewChatView()
 			? countStillUnreadLocalFromMessages(readTillId)
 			: std::nullopt;
 	}
